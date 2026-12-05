@@ -1,7 +1,7 @@
-# idempotent-payment-webhook-processor
+# transactional-webhook-ledger
 
-[![tests](https://github.com/laurence702/idempotent-payment-webhook-processor/actions/workflows/tests.yml/badge.svg)](https://github.com/laurence702/idempotent-payment-webhook-processor/actions/workflows/tests.yml)
-[![quality](https://github.com/laurence702/idempotent-payment-webhook-processor/actions/workflows/quality.yml/badge.svg)](https://github.com/laurence702/idempotent-payment-webhook-processor/actions/workflows/quality.yml)
+[![tests](https://github.com/laurence702/transactional-webhook-ledger/actions/workflows/tests.yml/badge.svg)](https://github.com/laurence702/transactional-webhook-ledger/actions/workflows/tests.yml)
+[![quality](https://github.com/laurence702/transactional-webhook-ledger/actions/workflows/quality.yml/badge.svg)](https://github.com/laurence702/transactional-webhook-ledger/actions/workflows/quality.yml)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16.6-4169E1?logo=postgresql&logoColor=white)
@@ -26,6 +26,8 @@ after `SIGKILL` of the worker and relay, all on one 8-CPU / 16 GB host. They do 
 SQS or multi-host throughput.
 
 ## Architecture
+
+![Architecture of the transactional webhook ledger: receiver, Postgres inbox and outbox, relay, SQS with a dead-letter queue, worker and ledger](docs/assets/architecture.png)
 
 ```mermaid
 flowchart LR
@@ -143,8 +145,8 @@ make verify      # end-to-end done-check, one record per run in verify-report/ru
 3. Same `event_id` with a different payload hash is quarantined and answered `409`.
 4. Money is stored as integer minor units (`BIGINT`, non-zero, capped at `10^10`), never float.
 5. The provider is acknowledged (`200`) only after `webhook_inbox` and `outbox` commit together.
-6. Refused and poison events are recorded in quarantine; events that fail repeatedly reach the DLQ,
-   are sent again, and are counted as stuck if they still cannot be applied.
+6. Malformed, conflicting and poison events are recorded in quarantine; events that fail repeatedly
+   reach the DLQ, are sent again, and are counted as stuck if they still cannot be applied.
 7. After every load or chaos run, `load/reconcile.py` verifies ledger counts, currency sums,
    quarantine counts, and empty queues.
 
