@@ -1,11 +1,11 @@
 import copy
 import json
-from datetime import UTC, datetime
 
 import pytest
 
 from webhook_processor.schemas import (
     MAX_AMOUNT_MINOR,
+    MAX_CREATED,
     ChargeRefunded,
     MalformedEvent,
     PaymentIntentSucceeded,
@@ -53,7 +53,6 @@ def test_succeeded_parses_and_credits_the_customer():
     assert isinstance(event, PaymentIntentSucceeded)
     assert (effect.event_id, effect.account_id) == ("evt_1", "cus_1")
     assert (effect.amount_minor, effect.currency) == (1250, "USD")
-    assert effect.occurred_at == datetime.fromtimestamp(1_700_000_000, UTC)
 
 
 def test_refund_parses_and_debits_with_negative_amount():
@@ -112,10 +111,15 @@ def test_missing_required_field_is_malformed(path):
         parse_event(raw(mutated(SUCCEEDED, path, "<delete>")))
 
 
-@pytest.mark.parametrize("created", [0, -5, "1700000000", 1.5e9])
+@pytest.mark.parametrize("created", [0, -5, "1700000000", 1.5e9, MAX_CREATED + 1, 10**18, 10**30])
 def test_bad_created_timestamp_is_malformed(created):
     with pytest.raises(MalformedEvent):
         parse_event(raw(mutated(SUCCEEDED, "created", created)))
+
+
+def test_latest_representable_created_is_accepted():
+    event = parse_event(raw(mutated(SUCCEEDED, "created", MAX_CREATED)))
+    assert event.created == MAX_CREATED
 
 
 def test_unsupported_event_type_is_distinct_from_malformed():

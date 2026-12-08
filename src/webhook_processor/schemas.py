@@ -14,7 +14,6 @@ Subset limits, stated so they are not mistaken for full Stripe support:
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -66,7 +65,12 @@ class LedgerEffect:
     account_id: str
     amount_minor: int
     currency: str
-    occurred_at: datetime
+
+
+# Seconds since 1970 up to 9999-12-31T23:59:59Z, the last second a Python datetime holds, so
+# any consumer can convert it. A larger value, even in a signed event, is refused as malformed.
+MAX_CREATED = 253_402_300_799
+UnixTime = Annotated[int, Field(gt=0, le=MAX_CREATED)]
 
 
 def _normalise_currency(value: object) -> object:
@@ -114,7 +118,7 @@ class ChargeData(_Strict):
 class PaymentIntentSucceeded(_Strict):
     id: Identifier
     type: Literal["payment_intent.succeeded"]
-    created: Annotated[int, Field(gt=0)]
+    created: UnixTime
     data: PaymentIntentData
 
     def ledger_effect(self) -> LedgerEffect:
@@ -125,14 +129,13 @@ class PaymentIntentSucceeded(_Strict):
             account_id=obj.customer,
             amount_minor=obj.amount,
             currency=obj.currency,
-            occurred_at=datetime.fromtimestamp(self.created, UTC),
         )
 
 
 class ChargeRefunded(_Strict):
     id: Identifier
     type: Literal["charge.refunded"]
-    created: Annotated[int, Field(gt=0)]
+    created: UnixTime
     data: ChargeData
 
     def ledger_effect(self) -> LedgerEffect:
@@ -143,7 +146,6 @@ class ChargeRefunded(_Strict):
             account_id=obj.customer,
             amount_minor=-obj.amount_refunded,
             currency=obj.currency,
-            occurred_at=datetime.fromtimestamp(self.created, UTC),
         )
 
 
