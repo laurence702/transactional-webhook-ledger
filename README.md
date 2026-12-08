@@ -74,7 +74,7 @@ Recorded runs on 8 CPUs / 16 GB RAM at commit `a94d3e6`, load tool on the same h
 | `s11-sat-ramp` | `ramp.js` ramping to 1,200 RPS (24,497 reqs, 1 uvicorn worker) | `--events 24497 --unique 24497` | 0% errors, 0 dropped, p95 21.10 ms | PASS (`ledger=24497`, drain `39.505 s`) |
 | `s11-chaos-kill-worker-relay` | 100 RPS + `SIGKILL` of worker and relay mid-run (1,500 reqs) | `--events 1000 --unique 500 --malformed-pct 10 --conflict-pct 5` | All answered as expected; both restarted | PASS (`ledger=500`, `quarantine=150`, drain `21.335 s`) |
 | `verify-load` `20261205T070225Z-a94d3e6` | 800 RPS for 130 s (103,937 reqs) | `--events 100000 --unique 1000` | 0 failed requests, p95 2.62 ms, 63 dropped | PASS (`ledger=1000`, drain `0.007 s`) |
-| Automated tests | `pytest -m "" --collect-only` | 223 total | 124 unit, 97 integration, 2 Terraform | All passing |
+| Automated tests | `make verify` `20261205T070225Z-a94d3e6` (`make test` + `make tf-check`) | 223 total | 221 passed (124 unit, 97 integration), 2 Terraform passed | PASS |
 
 p95 is the time to acknowledge a delivery. "Dropped" counts requests k6 never sent. Drain is how
 long the ledger took to catch up after the load stopped.

@@ -12,7 +12,10 @@ events only; no real payment provider is integrated.
 2. Same `event_id` with a different payload hash is quarantined and answered 409.
 3. Money is integer minor units, never float.
 4. The provider is acknowledged only after the inbox and outbox rows commit together.
-5. Nothing is silently dropped: failures end in the DLQ and a bounded quarantine table.
+5. A refused signed delivery (400 malformed, 409 conflict) is recorded in quarantine before the
+   answer. An accepted event is applied, quarantined, or re-sent by the relay and counted in
+   `webhook_inbox_stuck` when retries run out. Unsupported event types (200), bad signatures
+   (401) and oversized bodies (413) are not stored.
 6. After any run, the reconciliation oracle (`load/reconcile.py`) passes.
 
 ## Definition of done
